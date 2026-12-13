@@ -121,6 +121,9 @@ class TestWatchLiveDrive(unittest.TestCase):
         self.assertAlmostEqual(live.lon, -1.77499755)
         self.assertAlmostEqual(live.heading, 110.30000305175781)
         self.assertAlmostEqual(live.drive_started_ts, 1797183042.851)
+        self.assertEqual(len(live.route_points), 2)
+        self.assertAlmostEqual(live.route_points[-1][0], 53.7764709)
+        self.assertAlmostEqual(live.route_points[-1][1], -1.77499755)
 
     def test_stopped_driving_is_none(self):
         live = LivePosition.from_api("abdulb2003", None)

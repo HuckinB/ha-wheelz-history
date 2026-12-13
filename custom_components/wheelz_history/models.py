@@ -103,6 +103,7 @@ class LivePosition:
     drive_started_ts: float | None
     drive_session_id: str | None
     battery_percent: float | None = None
+    route_points: list[tuple[float, float]] = field(default_factory=list)
 
     @classmethod
     def from_api(cls, username: str, live: dict | None) -> "LivePosition":
@@ -116,6 +117,7 @@ class LivePosition:
                 speed_mph=None,
                 drive_started_ts=None,
                 drive_session_id=None,
+                route_points=[],
             )
         return cls(
             username=username,
@@ -127,6 +129,10 @@ class LivePosition:
             drive_started_ts=_ms_to_s(live.get("driveStartedAt")),
             drive_session_id=live.get("driveSessionId"),
             battery_percent=live.get("batteryPercent"),
+            route_points=[
+                (p["lat"], p["lng"]) for p in (live.get("routePoints") or [])
+                if p.get("lat") is not None and p.get("lng") is not None
+            ],
         )
 
 

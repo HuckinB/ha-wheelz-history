@@ -126,6 +126,25 @@ class TestWheelzStore(unittest.TestCase):
         self.assertEqual(f["is_driving"], 0)
         self.assertAlmostEqual(f["last_lat"], 53.77)  # last known position kept
 
+    def test_update_live_stores_route(self):
+        import json
+        self.store.upsert_friend("abdulb2003", "Abdul B", is_driving=True)
+        self.store.update_live(
+            "abdulb2003", is_driving=True, route_points=[(53.80, -1.81), (53.77, -1.77)],
+        )
+        f = self.store.friends()[0]
+        self.assertEqual(json.loads(f["last_route_json"]), [[53.80, -1.81], [53.77, -1.77]])
+
+    def test_update_live_route_is_capped(self):
+        self.store.upsert_friend("abdulb2003", "Abdul B", is_driving=True)
+        long_route = [(float(i), float(i)) for i in range(1000)]
+        self.store.update_live("abdulb2003", is_driving=True, route_points=long_route)
+        import json
+        f = self.store.friends()[0]
+        stored = json.loads(f["last_route_json"])
+        self.assertEqual(len(stored), self.store.MAX_ROUTE_POINTS)
+        self.assertEqual(stored[-1], [999.0, 999.0])  # kept the most recent end
+
 
 if __name__ == "__main__":
     unittest.main()

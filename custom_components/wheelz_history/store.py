@@ -60,7 +60,8 @@ CREATE TABLE IF NOT EXISTS friends (
     last_seen_ts REAL,
     is_driving INTEGER DEFAULT 0,
     last_heading REAL,
-    last_speed_mph REAL
+    last_speed_mph REAL,
+    last_route_json TEXT
 );
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
@@ -122,7 +123,9 @@ class WheelzStore:
         """Add columns introduced after a friends table already existed on disk.
         CREATE TABLE IF NOT EXISTS leaves an existing table's columns untouched."""
         existing = {row["name"] for row in db.execute("PRAGMA table_info(friends)")}
-        for column, ddl_type in (("last_heading", "REAL"), ("last_speed_mph", "REAL")):
+        for column, ddl_type in (
+            ("last_heading", "REAL"), ("last_speed_mph", "REAL"), ("last_route_json", "TEXT"),
+        ):
             if column not in existing:
                 db.execute(f"ALTER TABLE friends ADD COLUMN {column} {ddl_type}")
 
@@ -225,6 +228,10 @@ class WheelzStore:
                 )
             ]
 
+    # Hard cap on stored live-route points, regardless of what the API hands back,
+    # so a long drive never grows the row without bound.
+    MAX_ROUTE_POINTS = 600
+
     def update_live(
         self,
         username: str,
@@ -235,17 +242,24 @@ class WheelzStore:
         heading: float | None = None,
         speed_mph: float | None = None,
         last_seen_ts: float | None = None,
+        route_points: list[tuple[float, float]] | None = None,
     ) -> None:
         """Fast-path update from watchLiveDrive - only touches a known friend row,
         never inserts (the friend only exists once getFriendsOverview has seen them)."""
+        import json
+
+        route_json = None
+        if route_points is not None:
+            route_json = json.dumps(route_points[-self.MAX_ROUTE_POINTS:])
         with self._lock:
             self.db.execute(
                 "UPDATE friends SET is_driving=?, "
                 "last_lat=COALESCE(?, last_lat), last_lon=COALESCE(?, last_lon), "
                 "last_heading=COALESCE(?, last_heading), last_speed_mph=COALESCE(?, last_speed_mph), "
-                "last_seen_ts=COALESCE(?, last_seen_ts) "
+                "last_seen_ts=COALESCE(?, last_seen_ts), "
+                "last_route_json=COALESCE(?, last_route_json) "
                 "WHERE username=?",
-                (int(is_driving), lat, lon, heading, speed_mph, last_seen_ts, username),
+                (int(is_driving), lat, lon, heading, speed_mph, last_seen_ts, route_json, username),
             )
             self.db.commit()
 

@@ -99,6 +99,7 @@ class WheelzManager:
             heading=live.heading,
             speed_mph=live.speed_mph,
             last_seen_ts=dt_util.utcnow().timestamp() if live.is_driving else None,
+            route_points=live.route_points or None,
         )
 
     # -- finished drives (own + each tracked friend) -------------------
