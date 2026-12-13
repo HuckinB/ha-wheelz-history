@@ -21,6 +21,7 @@ from .const import (
     DEFAULT_BASE_URL,
     DOMAIN,
     DRIVES_POLL_SECONDS,
+    LIVE_WATCH_POLL_SECONDS,
     OVERVIEW_POLL_SECONDS,
 )
 from .manager import WheelzManager
@@ -60,6 +61,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: WheelzConfigEntry) -> bo
     entry.async_on_unload(
         async_track_time_interval(
             hass, manager.async_poll_drives, timedelta(seconds=DRIVES_POLL_SECONDS)
+        )
+    )
+    entry.async_on_unload(
+        async_track_time_interval(
+            hass, manager.async_poll_live, timedelta(seconds=LIVE_WATCH_POLL_SECONDS)
         )
     )
     entry.async_on_unload(async_track_time_change(hass, manager.async_purge, hour=3, minute=29, second=0))

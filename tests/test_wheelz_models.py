@@ -90,6 +90,44 @@ class TestDrive(unittest.TestCase):
         self.assertEqual(d.speed_bucket_shares[0], 0.827)
 
 
+# A real /watchLiveDrive response's "live" object - same shape getFriendsOverview
+# embeds per-friend, but fetched here on its own, polled every ~2s while driving.
+SAMPLE_WATCH_LIVE = {
+    "isDriving": True,
+    "activityState": "driving",
+    "shareLevel": "full",
+    "username": "abdulb2003",
+    "displayName": "Abdul B",
+    "driveRole": "driver",
+    "canSeeSpeed": True,
+    "speedMph": 19.43900766134262,
+    "driveStartedAt": 1797183042851,
+    "lat": 53.7764709,
+    "lng": -1.77499755,
+    "heading": 110.30000305175781,
+    "driveSessionId": "abdulb2003-1797183042851",
+    "routePoints": [
+        {"lat": 53.80461144, "lng": -1.81155692, "t": 1797183142, "speedMph": 10.04},
+        {"lat": 53.7764709, "lng": -1.77499755, "t": 1797183760, "speedMph": 19.44},
+    ],
+}
+
+
+class TestWatchLiveDrive(unittest.TestCase):
+    def test_parses_like_overview_live(self):
+        live = LivePosition.from_api("abdulb2003", SAMPLE_WATCH_LIVE)
+        self.assertTrue(live.is_driving)
+        self.assertAlmostEqual(live.lat, 53.7764709)
+        self.assertAlmostEqual(live.lon, -1.77499755)
+        self.assertAlmostEqual(live.heading, 110.30000305175781)
+        self.assertAlmostEqual(live.drive_started_ts, 1797183042.851)
+
+    def test_stopped_driving_is_none(self):
+        live = LivePosition.from_api("abdulb2003", None)
+        self.assertFalse(live.is_driving)
+        self.assertIsNone(live.lat)
+
+
 class TestFriend(unittest.TestCase):
     def test_live_friend(self):
         f = Friend.from_api(SAMPLE_FRIEND)

@@ -58,7 +58,9 @@ CREATE TABLE IF NOT EXISTS friends (
     last_lat REAL,
     last_lon REAL,
     last_seen_ts REAL,
-    is_driving INTEGER DEFAULT 0
+    is_driving INTEGER DEFAULT 0,
+    last_heading REAL,
+    last_speed_mph REAL
 );
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
@@ -110,9 +112,19 @@ class WheelzStore:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA synchronous=NORMAL")
             db.executescript(SCHEMA)
+            self._migrate(db)
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
             db.commit()
             self._db = db
+
+    @staticmethod
+    def _migrate(db: sqlite3.Connection) -> None:
+        """Add columns introduced after a friends table already existed on disk.
+        CREATE TABLE IF NOT EXISTS leaves an existing table's columns untouched."""
+        existing = {row["name"] for row in db.execute("PRAGMA table_info(friends)")}
+        for column, ddl_type in (("last_heading", "REAL"), ("last_speed_mph", "REAL")):
+            if column not in existing:
+                db.execute(f"ALTER TABLE friends ADD COLUMN {column} {ddl_type}")
 
     def close(self) -> None:
         with self._lock:
@@ -203,6 +215,39 @@ class WheelzStore:
             return [dict(r) for r in self.db.execute(
                 "SELECT * FROM friends ORDER BY display_name COLLATE NOCASE"
             )]
+
+    def driving_usernames(self) -> list[str]:
+        """Friends the last overview/live poll marked as currently driving."""
+        with self._lock:
+            return [
+                r["username"] for r in self.db.execute(
+                    "SELECT username FROM friends WHERE is_driving = 1"
+                )
+            ]
+
+    def update_live(
+        self,
+        username: str,
+        *,
+        is_driving: bool,
+        lat: float | None = None,
+        lon: float | None = None,
+        heading: float | None = None,
+        speed_mph: float | None = None,
+        last_seen_ts: float | None = None,
+    ) -> None:
+        """Fast-path update from watchLiveDrive - only touches a known friend row,
+        never inserts (the friend only exists once getFriendsOverview has seen them)."""
+        with self._lock:
+            self.db.execute(
+                "UPDATE friends SET is_driving=?, "
+                "last_lat=COALESCE(?, last_lat), last_lon=COALESCE(?, last_lon), "
+                "last_heading=COALESCE(?, last_heading), last_speed_mph=COALESCE(?, last_speed_mph), "
+                "last_seen_ts=COALESCE(?, last_seen_ts) "
+                "WHERE username=?",
+                (int(is_driving), lat, lon, heading, speed_mph, last_seen_ts, username),
+            )
+            self.db.commit()
 
     def drives(
         self,

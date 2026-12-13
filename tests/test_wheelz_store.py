@@ -103,6 +103,29 @@ class TestWheelzStore(unittest.TestCase):
         self.assertEqual(friends[0]["total_miles"], 100)
         self.assertEqual(friends[0]["is_driving"], 1)
 
+    def test_driving_usernames(self):
+        self.store.upsert_friend("abdulb2003", "Abdul B", is_driving=True)
+        self.store.upsert_friend("sgtbreadstick", "Kieran", is_driving=False)
+        self.assertEqual(self.store.driving_usernames(), ["abdulb2003"])
+
+    def test_update_live_only_touches_known_friend(self):
+        self.store.upsert_friend("abdulb2003", "Abdul B", is_driving=True)
+        self.store.update_live(
+            "abdulb2003", is_driving=True, lat=53.77, lon=-1.77, heading=110.3,
+            speed_mph=19.4, last_seen_ts=1797183760,
+        )
+        f = self.store.friends()[0]
+        self.assertAlmostEqual(f["last_lat"], 53.77)
+        self.assertAlmostEqual(f["last_heading"], 110.3)
+        self.assertAlmostEqual(f["last_speed_mph"], 19.4)
+
+    def test_update_live_stopped_driving(self):
+        self.store.upsert_friend("abdulb2003", "Abdul B", is_driving=True, last_lat=53.77)
+        self.store.update_live("abdulb2003", is_driving=False)
+        f = self.store.friends()[0]
+        self.assertEqual(f["is_driving"], 0)
+        self.assertAlmostEqual(f["last_lat"], 53.77)  # last known position kept
+
 
 if __name__ == "__main__":
     unittest.main()

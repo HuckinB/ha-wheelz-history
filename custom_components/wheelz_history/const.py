@@ -30,5 +30,8 @@ TOKEN_REFRESH_MARGIN = 300
 OVERVIEW_POLL_SECONDS = 60
 # Poll cadence (seconds) for pulling finished-drive history per friend.
 DRIVES_POLL_SECONDS = 900
+# Poll cadence (seconds) for watchLiveDrive, only while someone is actually driving
+# (observed server-side refresh is ~2s; we poll a bit slower to be polite).
+LIVE_WATCH_POLL_SECONDS = 4
 
 SERVICE_BACKFILL = "backfill"

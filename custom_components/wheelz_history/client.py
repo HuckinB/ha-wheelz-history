@@ -89,3 +89,12 @@ class WheelzClient:
             "getFriendHeatmap",
             {"username": username, "friendUsername": friend_username, "urlOnly": url_only},
         )
+
+    async def async_watch_live_drive(self, username: str, driver_username: str) -> dict | None:
+        """Live position for one driver, refreshed far more often than getFriendsOverview
+        (observed ~2s server-side). Returns the raw 'live' dict, or None once they've
+        stopped driving / there's nothing to watch."""
+        result = await self._post(
+            "watchLiveDrive", {"username": username, "driverUsername": driver_username}
+        )
+        return result.get("live")

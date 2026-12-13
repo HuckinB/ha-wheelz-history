@@ -10,7 +10,7 @@ from homeassistant.util import dt as dt_util
 
 from .client import WheelzApiError, WheelzClient
 from .const import CONF_EXCLUDED_FRIENDS, CONF_REFRESH_TOKEN, CONF_RETENTION_DAYS, CONF_USERNAME
-from .models import Drive, Friend
+from .models import Drive, Friend, LivePosition
 from .store import WheelzStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -75,6 +75,31 @@ class WheelzManager:
                 last_seen_ts=now_ts if (live and live.is_driving) else None,
                 is_driving=bool(live and live.is_driving),
             )
+
+    # -- fast live-position poll, only while someone is actually driving ----
+    async def async_poll_live(self, _now: datetime | None = None) -> None:
+        driving = await self.hass.async_add_executor_job(self.store.driving_usernames)
+        if not driving:
+            return
+        for friend_username in driving:
+            try:
+                raw_live = await self.client.async_watch_live_drive(self.username, friend_username)
+            except WheelzApiError:
+                _LOGGER.exception("Wheelz watchLiveDrive failed for %s", friend_username)
+                continue
+            live = LivePosition.from_api(friend_username, raw_live)
+            await self.hass.async_add_executor_job(self._write_live, live)
+
+    def _write_live(self, live: LivePosition) -> None:
+        self.store.update_live(
+            live.username,
+            is_driving=live.is_driving,
+            lat=live.lat,
+            lon=live.lon,
+            heading=live.heading,
+            speed_mph=live.speed_mph,
+            last_seen_ts=dt_util.utcnow().timestamp() if live.is_driving else None,
+        )
 
     # -- finished drives (own + each tracked friend) -------------------
     async def async_poll_drives(self, _now: datetime | None = None) -> None:
