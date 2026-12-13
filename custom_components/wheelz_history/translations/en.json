@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wheelz History",
+        "data": {
+          "username": "Your Wheelz username",
+          "refresh_token": "Refresh token (from a proxy capture of the sign-in)",
+          "api_key": "Firebase Web API key (leave default unless yours differs)",
+          "base_url": "API base URL"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "That refresh token was rejected by Firebase",
+      "cannot_connect": "Could not reach the Wheelz API"
+    },
+    "abort": {
+      "already_configured": "This Wheelz account is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "friend_usernames": "Wheelz friend usernames to track (comma-separated)",
+          "retention_days": "Keep drive history for (days)"
+        }
+      }
+    }
+  }
+}

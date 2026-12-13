@@ -1,0 +1,14 @@
+{
+  "domain": "wheelz_history",
+  "name": "Wheelz History",
+  "codeowners": ["@HuckinB"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/HuckinB/ha-life360-history",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/HuckinB/ha-life360-history/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
