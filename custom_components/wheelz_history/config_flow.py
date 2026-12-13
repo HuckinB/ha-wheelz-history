@@ -13,7 +13,7 @@ from .client import WheelzApiError, WheelzClient
 from .const import (
     CONF_API_KEY,
     CONF_BASE_URL,
-    CONF_FRIEND_USERNAMES,
+    CONF_EXCLUDED_FRIENDS,
     CONF_REFRESH_TOKEN,
     CONF_RETENTION_DAYS,
     CONF_USERNAME,
@@ -74,17 +74,22 @@ class WheelzHistoryConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class WheelzHistoryOptionsFlow(OptionsFlow):
+    """Friends are tracked automatically from getFriendsOverview; this only lets
+    you exclude specific ones, and change retention."""
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            friends = [f.strip() for f in user_input.get(CONF_FRIEND_USERNAMES, "").split(",") if f.strip()]
+            excluded = [
+                f.strip() for f in user_input.get(CONF_EXCLUDED_FRIENDS, "").split(",") if f.strip()
+            ]
             return self.async_create_entry(
                 data={
-                    CONF_FRIEND_USERNAMES: friends,
+                    CONF_EXCLUDED_FRIENDS: excluded,
                     CONF_RETENTION_DAYS: user_input[CONF_RETENTION_DAYS],
                 }
             )
 
-        current_friends = ", ".join(self.config_entry.options.get(CONF_FRIEND_USERNAMES, []))
+        current_excluded = ", ".join(self.config_entry.options.get(CONF_EXCLUDED_FRIENDS, []))
         current_retention = self.config_entry.options.get(
             CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS
         )
@@ -92,11 +97,10 @@ class WheelzHistoryOptionsFlow(OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(CONF_FRIEND_USERNAMES, default=current_friends): str,
+                    vol.Optional(CONF_EXCLUDED_FRIENDS, default=current_excluded): str,
                     vol.Required(CONF_RETENTION_DAYS, default=current_retention): vol.All(
                         vol.Coerce(int), vol.Range(min=30, max=3650)
                     ),
                 }
             ),
-            description_placeholders={"hint": "Comma-separated Wheelz usernames to track"},
         )

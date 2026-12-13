@@ -6,7 +6,7 @@ CONF_REFRESH_TOKEN = "refresh_token"
 CONF_USERNAME = "username"
 CONF_API_KEY = "api_key"
 CONF_BASE_URL = "base_url"
-CONF_FRIEND_USERNAMES = "friend_usernames"
+CONF_EXCLUDED_FRIENDS = "excluded_friends"
 CONF_RETENTION_DAYS = "retention_days"
 
 DEFAULT_RETENTION_DAYS = 365
@@ -15,8 +15,7 @@ DEFAULT_RETENTION_DAYS = 365
 # not a secret by Firebase's own design - safe to ship as a default.
 DEFAULT_API_KEY = "AIzaSyCRqC2hCt7uynM-ocPYF3TvYmhrXLci3hI"
 
-# Base host for the Wheelz callable-function API. Placeholder until confirmed
-# from a real proxy capture (APIdog export only gave relative paths).
+# Base host for the Wheelz callable-function API, confirmed from a real proxy capture.
 DEFAULT_BASE_URL = "https://us-central1-wheelz-sam.cloudfunctions.net"
 
 SECURE_TOKEN_URL = "https://securetoken.googleapis.com/v1/token"

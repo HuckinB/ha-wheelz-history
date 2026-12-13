@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .client import WheelzApiError, WheelzClient
-from .const import CONF_FRIEND_USERNAMES, CONF_REFRESH_TOKEN, CONF_RETENTION_DAYS, CONF_USERNAME
+from .const import CONF_EXCLUDED_FRIENDS, CONF_REFRESH_TOKEN, CONF_RETENTION_DAYS, CONF_USERNAME
 from .models import Drive, Friend
 from .store import WheelzStore
 
@@ -30,6 +30,9 @@ class WheelzManager:
         self.entry = entry
         self.store = store
         self.client = client
+        # Everyone getFriendsOverview told us about, as of the last poll.
+        # Tracking is automatic - no need to list usernames by hand.
+        self._known_friends: list[str] = []
 
     @property
     def username(self) -> str:
@@ -37,7 +40,8 @@ class WheelzManager:
 
     @property
     def friend_usernames(self) -> list[str]:
-        return list(self.entry.options.get(CONF_FRIEND_USERNAMES, []))
+        excluded = set(self.entry.options.get(CONF_EXCLUDED_FRIENDS, []))
+        return [u for u in self._known_friends if u not in excluded]
 
     @property
     def retention_days(self) -> int:
@@ -52,6 +56,7 @@ class WheelzManager:
             return
 
         friends = [Friend.from_api(raw) for raw in friends_raw]
+        self._known_friends = [f.username for f in friends]
         await self.hass.async_add_executor_job(self._write_friends, friends)
         await self._async_persist_refresh_token()
 

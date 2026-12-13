@@ -23,7 +23,7 @@
     "step": {
       "init": {
         "data": {
-          "friend_usernames": "Wheelz friend usernames to track (comma-separated)",
+          "excluded_friends": "Wheelz usernames to exclude (comma-separated, leave blank to track everyone)",
           "retention_days": "Keep drive history for (days)"
         }
       }
